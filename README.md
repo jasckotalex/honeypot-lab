@@ -35,7 +35,7 @@ SSH-приманка (honeypot) Cowrie на VPS с ИИ-анализом ата�
 | 1 | Осмотр и базовая защита сервера | готово | [docs/01-server-baseline.md](docs/01-server-baseline.md) |
 | 2 | Cowrie в Docker | готово | [docs/02-cowrie-docker.md](docs/02-cowrie-docker.md) |
 | 3 | Перенос портов: SSH на 22022, Cowrie на 22 | готово | [docs/03-port-swap.md](docs/03-port-swap.md) |
-| 4 | Усиление: fail2ban, лимиты, копия логов | впереди | |
+| 4 | Усиление: fail2ban | готово (проверка боем на этапе 5) | [docs/04-hardening.md](docs/04-hardening.md) |
 | 5 | Сбор данных (3 дня) и чтение журнала | впереди | |
 | 6 | ИИ-анализ: скрипт и дайджест | впереди | |
 | 7 | Итоговый отчёт | впереди | |

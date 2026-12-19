@@ -1,0 +1,15 @@
+# /etc/fail2ban/jail.d/sshd.local
+# Защита настоящего SSH (порт 22022) от перебора.
+# <MY_IP> заменить на свой текущий адрес, чтобы не заблокировать самого себя
+# (узнать его можно командой: echo $SSH_CLIENT | cut -d' ' -f1).
+[sshd]
+enabled = true
+port = 22022
+backend = systemd
+maxretry = 4
+findtime = 10m
+bantime = 1h
+ignoreip = 127.0.0.1/8 ::1 <MY_IP>
+# На Ubuntu служба называется ssh.service, а фильтр по умолчанию ищет sshd.service.
+# Без этой строки fail2ban не видит ни одной попытки входа.
+journalmatch = _SYSTEMD_UNIT=ssh.service + _COMM=sshd
