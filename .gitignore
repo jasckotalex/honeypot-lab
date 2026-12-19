@@ -1,0 +1,19 @@
+# Секреты
+.env
+.env.*
+*.key
+*.pem
+id_*
+*.token
+
+# Сырые логи (в них реальные IP атакующих)
+logs/
+*.log
+cowrie.json*
+samples/raw/
+
+# Прочее
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
