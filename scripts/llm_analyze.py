@@ -5,14 +5,14 @@
 Порядок работы:
   1. Сессии и категории берутся из parse_sessions.py (обычные правила).
   2. Модели отдаются только сессии из категории other_commands.
-  3. Цифры в отчёт подставляет код, модель пишет лишь выводы словами.
+  3. Модель только классифицирует. Цифры и главные выводы считает код.
 
 Безопасность: команды в логах написаны атакующими и могут содержать текст,
 рассчитанный на то, чтобы обмануть модель (prompt injection). Поэтому модель
 ничего не выполняет, а её ответ ограничен JSON-схемой.
 
 Запуск (Ollama должна быть запущена):
-  python llm_analyze.py путь/к/cowrie.json.gz --model qwen3:8b
+  python llm_analyze.py путь/к/cowrie.json.gz --model qwen3:4b
 """
 import argparse
 import json
@@ -24,6 +24,15 @@ import urllib.request
 from collections import Counter
 
 from parse_sessions import categorize, load_sessions
+
+DANGEROUS = [
+    ("credential_theft", "поиск чужих данных (Telegram, SMS)"),
+    ("persistence_ssh_key", "запись своего SSH-ключа"),
+    ("persistence", "другое закрепление в системе"),
+    ("malware_deployment", "запуск загруженной программы"),
+    ("file_drop", "загрузка файла на сервер"),
+    ("proxy_abuse", "попытки использовать сервер как прокси"),
+]
 
 LABELS = ["recon", "honeypot_detection", "credential_theft", "malware_deployment",
           "persistence", "cleanup", "other"]
@@ -83,7 +92,7 @@ def ask(url, model, system, user, schema=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("log")
-    ap.add_argument("--model", default="qwen3:8b")
+    ap.add_argument("--model", default="qwen3:4b")
     ap.add_argument("--url", default="http://127.0.0.1:11434")
     ap.add_argument("--limit", type=int, default=30, help="сколько неясных сессий разбирать")
     ap.add_argument("-o", "--out", help="куда записать отчёт (по умолчанию report_<модель>.md)")
@@ -113,14 +122,6 @@ def main():
         print(f"  {i}/{len(unclear)}  {row[1]:20s} {row[2]}")
     spent = time.time() - started
 
-    stats = {"всего сессий": total, "по категориям": dict(counts.most_common()),
-             "разобрано моделью": dict(Counter(r[1] for r in results))}
-    summary = ask(
-        args.url, args.model,
-        "Напиши по-русски вывод из 4-5 предложений для отчёта по SSH-приманке. "
-        "Используй только данные из сообщения, не добавляй своих цифр и догадок.",
-        json.dumps(stats, ensure_ascii=False) + "\n" + "\n".join(r[3] for r in results))
-
     cell = lambda s: str(s).replace("|", "\\|").replace("\n", " ")
     lines = [f"# Отчёт по приманке (модель {args.model})", "",
              f"Всего сессий: {total}. Разбор неясных сессий занял {spent:.0f} с.", "",
@@ -131,7 +132,12 @@ def main():
               "|---|---|---|---|---|"]
     lines += [f"| {r[0]} | {r[1]} | {r[2]} | {cell(r[3])} | `{cell(r[4]).replace('`', '')}` |"
               for r in results]
-    lines += ["", "## Вывод модели (проверить вручную)", "", mask(summary), ""]
+    # Выводы считает код: свободный текст модели искажал факты.
+    found = Counter(cats.values())
+    found.update(r[1] for r in results)
+    lines += ["", "## Главное (посчитано кодом)", ""]
+    lines += [f"- {title}: {found[key]}" for key, title in DANGEROUS if found[key]]
+    lines += [""]
     with open(out_path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
     print(f"\nГотово за {time.time() - started:.0f} с. Отчёт: {out_path}")

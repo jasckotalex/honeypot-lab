@@ -32,6 +32,8 @@ def mask_ip(ip: str) -> str:
 def categorize(s: dict) -> str:
     """Правила идут от самых точных к самым общим."""
     cmds = " ; ".join(s["commands"]).lower()
+    if re.search(r"tdata|ttygsm|smsd\.|/var/spool/sms|qmux", cmds):
+        return "credential_theft"              # поиск чужих данных (Telegram, SMS), T1005
     if "authorized_keys" in cmds or "ssh-rsa" in cmds:
         return "persistence_ssh_key"          # закрепление ключом, T1098.004
     if re.search(r"\b(wget|curl|tftp|ftpget)\b", cmds):
@@ -52,6 +54,7 @@ def categorize(s: dict) -> str:
 
 
 MITRE = {
+    "credential_theft": ["T1005"],
     "credential_check": ["T1110"],
     "recon": ["T1110", "T1082"],
     "honeypot_detection": ["T1497", "T1082"],
