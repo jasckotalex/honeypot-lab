@@ -62,20 +62,16 @@ MITRE = {
 }
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("log")
-    ap.add_argument("-o", "--out", default="summaries.jsonl")
-    args = ap.parse_args()
-
+def load_sessions(path):
+    """Читает журнал (.json или .gz) и группирует события по сессиям."""
     sessions = defaultdict(lambda: {
         "start": None, "src": "", "hassh": "", "client": "", "duration": None,
         "logins_success": 0, "logins_failed": 0, "usernames": set(),
         "commands": [], "tcpip_requests": [], "files": [],
     })
     bad = 0
-    opener = gzip.open if args.log.endswith(".gz") else open
-    with opener(args.log, "rt", encoding="utf-8", errors="replace") as f:
+    opener = gzip.open if path.endswith(".gz") else open
+    with opener(path, "rt", encoding="utf-8", errors="replace") as f:
         for line in f:
             try:
                 e = json.loads(line)
@@ -108,6 +104,16 @@ def main():
                 s["files"].append(e.get("shasum", ""))
             elif ev == "cowrie.session.closed":
                 s["duration"] = e.get("duration")
+    return sessions, bad
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("log")
+    ap.add_argument("-o", "--out", default="summaries.jsonl")
+    args = ap.parse_args()
+
+    sessions, bad = load_sessions(args.log)
 
     out = []
     for sid, s in sessions.items():
