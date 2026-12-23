@@ -15,6 +15,7 @@ IP маскируется до /24 (последний октет -> x). Пар�
   python scripts/parse_sessions.py путь/к/cowrie.json.all [-o summaries.jsonl]
 """
 import argparse
+import gzip
 import json
 import re
 import sys
@@ -73,7 +74,8 @@ def main():
         "commands": [], "tcpip_requests": [], "files": [],
     })
     bad = 0
-    with open(args.log, encoding="utf-8", errors="replace") as f:
+    opener = gzip.open if args.log.endswith(".gz") else open
+    with opener(args.log, "rt", encoding="utf-8", errors="replace") as f:
         for line in f:
             try:
                 e = json.loads(line)
