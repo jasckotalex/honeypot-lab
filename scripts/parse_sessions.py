@@ -8,11 +8,13 @@
   3. Для каждой сессии собирает краткую сводку и ставит категорию по простым правилам.
   4. Печатает общую статистику и пишет сводки в файл JSONL.
 
-Приватность: в сводку НЕ попадают пароли, ключи и полные IP.
-IP маскируется до /24 (последний октет -> x). Пароли заменяются счётчиком попыток.
+Приватность: пароли входа в сводку не попадают (только счётчик попыток).
+В адресе источника и в тексте команд IPv4 маскируется (последний октет -> x), SSH-ключи и
+пароли в командах смены пароля вырезаются. Это фильтр по шаблонам, а не гарантия,
+поэтому файл сводок не публикуется.
 
 Запуск:
-  python scripts/parse_sessions.py путь/к/cowrie.json.all [-o summaries.jsonl]
+  python scripts/parse_sessions.py путь/к/cowrie.json.gz [-o summaries.jsonl]
 """
 import argparse
 import gzip
@@ -27,6 +29,14 @@ def mask_ip(ip: str) -> str:
     if len(parts) == 4:
         return ".".join(parts[:3] + ["x"])
     return "ipv6/неизвестно"
+
+
+def sanitize(cmd: str) -> str:
+    """Убирает из текста команды адреса, ключи и пароли перед записью в сводку."""
+    if re.search(r"chpasswd|passwd", cmd):
+        return "<команда смены пароля скрыта>"
+    cmd = re.sub(r"AAAA[A-Za-z0-9+/=]{20,}", "<KEY>", cmd)
+    return re.sub(r"\b(\d{1,3}\.\d{1,3}\.\d{1,3})\.\d{1,3}\b", r"\1.x", cmd)
 
 
 def categorize(s: dict) -> str:
@@ -46,7 +56,7 @@ def categorize(s: dict) -> str:
     if "scp -t" in cmds or (s["files"] and not s["commands"]):
         return "file_drop"                     # загрузка файлов, T1105
     if s["commands"]:
-        recon_only = all(re.match(r"^\s*(/bin/\./)?(uname|whoami|id|uptime|cat /proc|lscpu|nproc|free|ls|echo|w|last|top|ifconfig|ps|whoami|/ip)\b", c.lower()) for c in s["commands"] if c.strip())
+        recon_only = all(re.match(r"^\s*(/bin/\./)?(uname|whoami|id|uptime|cat /proc|lscpu|nproc|free|ls|echo|w|last|top|ifconfig|ps|/ip)\b", c.lower()) for c in s["commands"] if c.strip())
         return "recon" if recon_only else "other_commands"   # разведка, T1082
     if s["logins_success"] or s["logins_failed"]:
         return "credential_check"              # только проверка логина, T1110
@@ -134,7 +144,7 @@ def main():
             "logins_failed": s["logins_failed"],
             "usernames": sorted(s["usernames"])[:5],
             "commands_count": len(s["commands"]),
-            "commands_preview": [c[:120] for c in s["commands"][:5]],
+            "commands_preview": [sanitize(c)[:120] for c in s["commands"][:5]],
             "tcpip_ports": sorted(set(p for p in s["tcpip_requests"] if p)),
             "files_sha256": sorted(set(s["files"])),
             "category": cat,
