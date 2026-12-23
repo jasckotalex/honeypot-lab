@@ -36,7 +36,8 @@ SSH-приманка (honeypot) Cowrie на VPS с ИИ-анализом ата�
 | 4 | Усиление: fail2ban | готово | [docs/04-hardening.md](docs/04-hardening.md) |
 | 5 | Сбор данных и разбор атак | готово | [docs/05-data-collection.md](docs/05-data-collection.md) |
 | 6 | Скрипты разбора и локальная модель | готово | [docs/06-parser.md](docs/06-parser.md) |
-| 7 | Итоговый отчёт | впереди | |
+| 7 | Проверка модели на тестовом наборе | готово | [docs/07-model-eval.md](docs/07-model-eval.md) |
+| 8 | Итоговый отчёт | впереди | |
 
 Непонятные термины объяснены в [глоссарии](docs/00-glossary.md).
 
